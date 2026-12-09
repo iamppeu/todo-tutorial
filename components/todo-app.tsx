@@ -1,7 +1,13 @@
 "use client"
 
 import { useRef, useState, useSyncExternalStore } from "react"
-import { PencilIcon, Trash2Icon } from "lucide-react"
+import {
+  ClipboardListIcon,
+  ListChecksIcon,
+  PencilIcon,
+  PlusIcon,
+  Trash2Icon,
+} from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -56,61 +62,130 @@ export function TodoApp() {
     () => true
   )
 
+  const total = todos.length
+  const remaining = total - completedCount
+  const percent = total === 0 ? 0 : Math.round((completedCount / total) * 100)
+
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-xs text-muted-foreground">
+      {total > 0 && (
+        <div className="flex flex-col gap-2">
+          <div className="flex items-baseline justify-between text-sm">
+            <span className="text-muted-foreground">
+              <span className="font-semibold text-foreground">{total}</span>개
+              중{" "}
+              <span className="font-semibold text-primary">
+                {completedCount}
+              </span>
+              개 완료
+            </span>
+            <span className="font-medium text-muted-foreground tabular-nums">
+              {percent}%
+            </span>
+          </div>
+          <div
+            role="progressbar"
+            aria-label="완료 비율"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={percent}
+            className="h-2 overflow-hidden rounded-full bg-muted"
+          >
+            <div
+              className="h-full rounded-full bg-primary transition-[width] duration-500 ease-out"
+              style={{ width: `${percent}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <section className="overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm">
+        <div className="flex flex-col gap-3 border-b bg-muted/30 p-4">
+          <div className="relative">
+            <PlusIcon
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="할 일을 입력하고 Enter"
+              aria-label="새 할 일"
+              autoFocus
+              className="h-10 bg-background pl-9"
+            />
+          </div>
+          <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
+            <TabsList aria-label="필터" className="w-full">
+              {FILTERS.map(({ value, label }) => (
+                <TabsTrigger key={value} value={value} className="flex-1">
+                  {label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
+        </div>
+
+        {visibleTodos.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-4 py-12 text-center">
+            <div className="flex size-12 items-center justify-center rounded-full bg-muted">
+              {todos.length === 0 ? (
+                <ClipboardListIcon
+                  aria-hidden
+                  className="size-6 text-muted-foreground"
+                />
+              ) : (
+                <ListChecksIcon
+                  aria-hidden
+                  className="size-6 text-muted-foreground"
+                />
+              )}
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {todos.length === 0
+                ? "할 일이 없습니다"
+                : "해당하는 할 일이 없습니다"}
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y">
+            {visibleTodos.map((todo) => (
+              <TodoItem
+                key={todo.id}
+                todo={todo}
+                onToggle={() => toggleTodo(todo.id)}
+                onDelete={() => deleteTodo(todo.id)}
+                onEdit={(text) => editTodo(todo.id, text)}
+              />
+            ))}
+          </ul>
+        )}
+
+        {total > 0 && (
+          <div className="flex min-h-12 items-center justify-between gap-2 border-t bg-muted/30 px-4 py-1.5 text-xs text-muted-foreground">
+            <span>
+              {remaining > 0 ? `남은 할 일 ${remaining}개` : "모두 완료했어요"}
+            </span>
+            {completedCount > 0 && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={clearCompleted}
+                className="-mr-2 text-muted-foreground hover:text-destructive"
+              >
+                완료한 일 지우기 ({completedCount})
+              </Button>
+            )}
+          </div>
+        )}
+      </section>
+
+      <p className="text-center text-xs text-muted-foreground">
         {canSave
           ? "할 일은 이 브라우저에 저장됩니다"
           : "이 브라우저에서는 할 일이 저장되지 않습니다"}
       </p>
-      <Input
-        value={draft}
-        onChange={(e) => setDraft(e.target.value)}
-        onKeyDown={handleKeyDown}
-        placeholder="할 일을 입력하고 Enter"
-        aria-label="새 할 일"
-        autoFocus
-      />
-      <Tabs value={filter} onValueChange={(v) => setFilter(v as Filter)}>
-        <TabsList aria-label="필터">
-          {FILTERS.map(({ value, label }) => (
-            <TabsTrigger key={value} value={value}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-      </Tabs>
-      {visibleTodos.length === 0 ? (
-        <p className="py-6 text-center text-sm text-muted-foreground">
-          {todos.length === 0
-            ? "할 일이 없습니다"
-            : "해당하는 할 일이 없습니다"}
-        </p>
-      ) : (
-        <ul className="flex flex-col gap-1">
-          {visibleTodos.map((todo) => (
-            <TodoItem
-              key={todo.id}
-              todo={todo}
-              onToggle={() => toggleTodo(todo.id)}
-              onDelete={() => deleteTodo(todo.id)}
-              onEdit={(text) => editTodo(todo.id, text)}
-            />
-          ))}
-        </ul>
-      )}
-      {completedCount > 0 && (
-        <div className="flex justify-end">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={clearCompleted}
-            className="text-muted-foreground hover:text-destructive"
-          >
-            완료한 일 지우기 ({completedCount})
-          </Button>
-        </div>
-      )}
     </div>
   )
 }
@@ -157,7 +232,12 @@ function TodoItem({
   }
 
   return (
-    <li className="group flex min-h-11 items-center gap-3 rounded-lg px-2 hover:bg-muted/50">
+    <li
+      className={cn(
+        "group flex min-h-14 items-center gap-3 px-4 transition-colors hover:bg-muted/40",
+        todo.completed && "bg-muted/20"
+      )}
+    >
       <Checkbox
         checked={todo.completed}
         onCheckedChange={onToggle}
@@ -171,39 +251,43 @@ function TodoItem({
           onBlur={commit}
           aria-label="할 일 수정"
           autoFocus
-          className="h-8 flex-1"
+          className="h-9 flex-1"
         />
       ) : (
         <span
           onDoubleClick={startEdit}
           className={cn(
-            "flex-1 cursor-text py-2 text-sm break-all select-none",
-            todo.completed && "text-muted-foreground line-through"
+            "flex-1 cursor-text py-3 text-sm break-all transition-colors select-none",
+            todo.completed &&
+              "text-muted-foreground line-through decoration-muted-foreground/60"
           )}
         >
           {todo.text}
         </span>
       )}
-      {!editing && (
+      {/* 마우스를 쓰는 넓은 화면에서는 hover·포커스 때만 버튼을 보여 목록을 깔끔하게 둔다 */}
+      <div className="flex items-center gap-0.5 transition-opacity sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100">
+        {!editing && (
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            onClick={startEdit}
+            aria-label={`${todo.text} 수정`}
+            className="text-muted-foreground"
+          >
+            <PencilIcon />
+          </Button>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
-          onClick={startEdit}
-          aria-label={`${todo.text} 수정`}
-          className="text-muted-foreground"
+          onClick={onDelete}
+          aria-label={`${todo.text} 삭제`}
+          className="text-muted-foreground hover:text-destructive"
         >
-          <PencilIcon />
+          <Trash2Icon />
         </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="icon-sm"
-        onClick={onDelete}
-        aria-label={`${todo.text} 삭제`}
-        className="text-muted-foreground hover:text-destructive"
-      >
-        <Trash2Icon />
-      </Button>
+      </div>
     </li>
   )
 }
