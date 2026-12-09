@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Claude 세션의 worktree 복사본
+    ".claude/**",
   ]),
 ]);
 
